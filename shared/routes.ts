@@ -6,6 +6,9 @@ export const api = {
     list: {
       method: 'GET' as const,
       path: '/api/projects',
+      input: z.object({
+        search: z.string().optional(),
+      }).optional(),
       responses: {
         200: z.array(z.custom<typeof projects.$inferSelect>()),
       },
@@ -34,6 +37,7 @@ export const api = {
       path: '/api/elements',
       input: z.object({
         type: z.string().optional(),
+        search: z.string().optional(),
       }).optional(),
       responses: {
         200: z.array(z.custom<typeof elements.$inferSelect>()),

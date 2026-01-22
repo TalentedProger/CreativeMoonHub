@@ -11,7 +11,8 @@ export async function registerRoutes(
   // --- Projects API ---
 
   app.get(api.projects.list.path, async (req, res) => {
-    const projects = await storage.getProjects();
+    const search = req.query.search as string | undefined;
+    const projects = await storage.getProjects(search);
     res.json(projects);
   });
 
@@ -40,7 +41,8 @@ export async function registerRoutes(
 
   app.get(api.elements.list.path, async (req, res) => {
     const type = req.query.type as string | undefined;
-    const elements = await storage.getElements(type);
+    const search = req.query.search as string | undefined;
+    const elements = await storage.getElements(type, search);
     res.json(elements);
   });
 
@@ -75,56 +77,47 @@ async function seedDatabase() {
   const existingProjects = await storage.getProjects();
   if (existingProjects.length === 0) {
     await storage.createProject({
-      title: "Neon Commerce",
-      description: "A futuristic e-commerce platform with 3D product previews and real-time inventory tracking.",
+      title: { ru: "Neon Commerce", en: "Neon Commerce" },
+      description: { 
+        ru: "Футуристическая платформа электронной коммерции с 3D-предпросмотром товаров.", 
+        en: "A futuristic e-commerce platform with 3D product previews." 
+      },
       imageUrl: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&q=80&w=1000",
       projectUrl: "https://example.com/neon",
       tags: ["React", "Three.js", "Stripe"],
     });
     await storage.createProject({
-      title: "Cyber Dashboard",
-      description: "Analytics dashboard for managing IoT devices with data visualization.",
+      title: { ru: "Cyber Dashboard", en: "Cyber Dashboard" },
+      description: { 
+        ru: "Аналитическая панель для управления IoT-устройствами.", 
+        en: "Analytics dashboard for managing IoT devices." 
+      },
       imageUrl: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1000",
       projectUrl: "https://example.com/dashboard",
       tags: ["Vue", "D3.js", "Firebase"],
-    });
-    await storage.createProject({
-      title: "Sokurov Tech v1",
-      description: "Previous version of the personal portfolio site.",
-      imageUrl: "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&q=80&w=1000",
-      projectUrl: "https://example.com/v1",
-      tags: ["HTML/CSS", "Vanilla JS"],
     });
   }
 
   const existingElements = await storage.getElements();
   if (existingElements.length === 0) {
     await storage.createElement({
-      title: "Liquid Button",
-      description: "A button with a liquid hover effect using SVG filters.",
+      title: { ru: "Жидкая кнопка", en: "Liquid Button" },
+      description: { 
+        ru: "Кнопка с эффектом жидкости при наведении.", 
+        en: "A button with a liquid hover effect." 
+      },
       type: "animation",
-      codeSnippet: `/* CSS */\n.liquid-button {\n  filter: url('#liquid');\n}`,
+      codeSnippet: `.liquid-button { filter: url('#liquid'); }`,
       previewUrl: null,
     });
     await storage.createElement({
-      title: "Neon Preloader",
-      description: "Circular glowing preloader.",
+      title: { ru: "Неоновый прелоадер", en: "Neon Preloader" },
+      description: { 
+        ru: "Светящийся круговой прелоадер.", 
+        en: "Glowing circular preloader." 
+      },
       type: "preloader",
-      codeSnippet: `// React Component\n<div className="animate-spin rounded-full h-32 w-32 border-b-2 border-purple-500"></div>`,
-      previewUrl: null,
-    });
-    await storage.createElement({
-      title: "Magnetic Cursor",
-      description: "Custom cursor that snaps to interactive elements.",
-      type: "cursor",
-      codeSnippet: `// Hook logic for magnetic effect...`,
-      previewUrl: null,
-    });
-     await storage.createElement({
-      title: "Cyberpunk Palette",
-      description: "High contrast neon colors.",
-      type: "palette",
-      codeSnippet: `const colors = {\n  neonPurple: '#b026ff',\n  matrixGreen: '#00ff41'\n}`,
+      codeSnippet: `<div className="animate-spin ..."></div>`,
       previewUrl: null,
     });
   }

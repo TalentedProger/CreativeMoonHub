@@ -7,23 +7,33 @@ import {
   type Element,
   type InsertElement,
 } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, or, ilike, sql } from "drizzle-orm";
 
 export interface IStorage {
   // Projects
-  getProjects(): Promise<Project[]>;
+  getProjects(search?: string): Promise<Project[]>;
   getProject(id: number): Promise<Project | undefined>;
   createProject(project: InsertProject): Promise<Project>;
   
   // Elements
-  getElements(type?: string): Promise<Element[]>;
+  getElements(type?: string, search?: string): Promise<Element[]>;
   getElement(id: number): Promise<Element | undefined>;
   createElement(element: InsertElement): Promise<Element>;
 }
 
 export class DatabaseStorage implements IStorage {
   // Projects
-  async getProjects(): Promise<Project[]> {
+  async getProjects(search?: string): Promise<Project[]> {
+    if (search) {
+      return await db.select().from(projects).where(
+        or(
+          sql`${projects.title}->>'en' ILIKE ${'%' + search + '%'}`,
+          sql`${projects.title}->>'ru' ILIKE ${'%' + search + '%'}`,
+          sql`${projects.description}->>'en' ILIKE ${'%' + search + '%'}`,
+          sql`${projects.description}->>'ru' ILIKE ${'%' + search + '%'}`
+        )
+      );
+    }
     return await db.select().from(projects);
   }
 
@@ -41,13 +51,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Elements
-  async getElements(type?: string): Promise<Element[]> {
-    let query = db.select().from(elements);
-    if (type) {
-      // @ts-ignore - type inference for where clause can be tricky with optional params
-      return await db.select().from(elements).where(eq(elements.type, type));
+  async getElements(type?: string, search?: string): Promise<Element[]> {
+    let conditions = [];
+    if (type) conditions.push(eq(elements.type, type));
+    if (search) {
+      conditions.push(
+        or(
+          sql`${elements.title}->>'en' ILIKE ${'%' + search + '%'}`,
+          sql`${elements.title}->>'ru' ILIKE ${'%' + search + '%'}`,
+          sql`${elements.description}->>'en' ILIKE ${'%' + search + '%'}`,
+          sql`${elements.description}->>'ru' ILIKE ${'%' + search + '%'}`
+        )
+      );
     }
-    return await query;
+    
+    if (conditions.length > 0) {
+      // @ts-ignore
+      return await db.select().from(elements).where(sql.join(conditions, sql` AND `));
+    }
+    return await db.select().from(elements);
   }
 
   async getElement(id: number): Promise<Element | undefined> {
